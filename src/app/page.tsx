@@ -328,7 +328,7 @@ function TicketStub({
     5: "clamp(20px, 6vw, 42px)",
   };
   const numberFontSize = numberFontSizeMap[numberSize] ?? numberFontSizeMap[3];
-  const textFontSize = "clamp(6px, 1.5vw, 11px)";
+  const textFontSizePx = 10;
 
   const photoPct = layout.photoRatio * 100;
 
@@ -384,7 +384,7 @@ function TicketStub({
                 layout={ticket.nameLayout}
                 color={colors.textColor}
                 fontFamily={textFont}
-                fontSize={parseInt(textFontSize.replace(/[^0-9]/g, "")) || 9}
+                fontSize={textFontSizePx}
                 seed={ticket.id.charCodeAt(0) * 17 + 3}
                 mirror={ticket.mirroredName && ticket.nameLayout === "vertical"}
               />
@@ -398,7 +398,7 @@ function TicketStub({
               layout={ticket.titleLine1Layout}
               color={colors.textColor}
               fontFamily={textFont}
-              fontSize={parseInt(textFontSize.replace(/[^0-9]/g, "")) || 9}
+              fontSize={textFontSizePx}
               seed={ticket.id.charCodeAt(0) * 31 + ticket.id.charCodeAt(1)}
             />
             <TextBlock
@@ -406,7 +406,7 @@ function TicketStub({
               layout={ticket.titleLine2Layout}
               color={colors.textColor}
               fontFamily={textFont}
-              fontSize={parseInt(textFontSize.replace(/[^0-9]/g, "")) || 9}
+              fontSize={textFontSizePx}
               seed={ticket.id.charCodeAt(0) * 53 + 7}
             />
           </div>
