@@ -225,50 +225,70 @@ function TextBlock({
   };
 
   if (layout === "vertical") {
+    const lines = text.split("\n");
     return (
-      <span
+      <div
         style={{
-          color,
-          fontFamily,
-          fontSize,
-          writingMode: "vertical-rl",
-          textOrientation: "mixed",
-          letterSpacing: `${letterSpacing}px`,
-          lineHeight,
+          display: "flex",
+          flexDirection: "row-reverse",
+          gap: `${fontSize * 0.8}px`,
           transform: mirror ? `scaleX(-1) translate(${-offsetX}px, ${offsetY}px)` : `translate(${offsetX}px, ${offsetY}px)`,
-          display: "inline-block",
         }}
       >
-        {text}
-      </span>
+        {lines.map((line, li) => (
+          <span
+            key={li}
+            style={{
+              color,
+              fontFamily,
+              fontSize,
+              writingMode: "vertical-rl",
+              textOrientation: "mixed",
+              letterSpacing: `${letterSpacing}px`,
+              lineHeight,
+              display: "inline-block",
+            }}
+          >
+            {line}
+          </span>
+        ))}
+      </div>
     );
   }
 
   if (layout === "grid") {
-    const chars = text.split("");
+    const lines = text.split("\n");
     const cellSize = Math.max(fontSize * lineHeight + letterSpacing, fontSize * 1.5);
     return (
       <div style={wrapperStyle}>
-        <div
-          className="grid"
-          style={{
-            gridTemplateColumns: `repeat(auto-fill, ${cellSize}px)`,
-            gridAutoRows: `${cellSize}px`,
-            gap: `${Math.max(letterSpacing, 0)}px`,
-          }}
-        >
-          {chars.map((ch, i) => (
-            <span key={i} className="flex items-center justify-center" style={{ color, fontFamily, fontSize, lineHeight }}>
-              {ch}
-            </span>
-          ))}
+        <div className="flex flex-col" style={{ gap: `${fontSize * 0.6}px` }}>
+          {lines.map((line, li) => {
+            const chars = line.split("");
+            return (
+              <div
+                key={li}
+                className="grid"
+                style={{
+                  gridTemplateColumns: `repeat(auto-fill, ${cellSize}px)`,
+                  gridAutoRows: `${cellSize}px`,
+                  gap: `${Math.max(letterSpacing, 0)}px`,
+                }}
+              >
+                {chars.map((ch, i) => (
+                  <span key={i} className="flex items-center justify-center" style={{ color, fontFamily, fontSize, lineHeight }}>
+                    {ch}
+                  </span>
+                ))}
+              </div>
+            );
+          })}
         </div>
       </div>
     );
   }
 
-  // random
-  const chars = text.split("");
+  // random — 忽略换行，所有字符一起散落
+  const chars = text.replace(/\n/g, "").split("");
   const rand = seededRandom(seed);
   const positions = chars.map(() => ({
     xPct: rand() * 80 + 2,
