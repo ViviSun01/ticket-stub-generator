@@ -24,6 +24,19 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 /** Per-line text layout mode */
 type TextLayout = "vertical" | "grid" | "random";
 
+interface TicketOverrides {
+  numberSize?: number;
+  textSize?: number;
+  lineHeight?: number;
+  letterSpacing?: number;
+  textOffsetX?: number;
+  textOffsetY?: number;
+  ticketBg?: string;
+  textColor?: string;
+  numberFont?: string;
+  textFont?: string;
+}
+
 interface TicketData {
   id: string;
   number: string;
@@ -36,6 +49,8 @@ interface TicketData {
   nameLayout: TextLayout;
   mirroredName: boolean;
   qrCode: string | null;
+  useGlobalStyle: boolean;
+  overrides: TicketOverrides;
 }
 
 interface LayoutConfig {
@@ -90,6 +105,8 @@ const createEmptyTicket = (index: number): TicketData => ({
   nameLayout: "vertical",
   mirroredName: true,
   qrCode: null,
+  useGlobalStyle: true,
+  overrides: {},
 });
 
 const DEFAULT_LAYOUT: LayoutConfig = {
@@ -364,9 +381,17 @@ function TicketStub({
   isSelected: boolean;
   onClick: () => void;
 }) {
-  const { numberFont, textFont } = fonts;
-  const numberFontSize = layout.numberSize;
-  const textFontSize = layout.textSize;
+  // Resolve overrides vs global
+  const effectiveNumberFont = ticket.useGlobalStyle ? fonts.numberFont : (ticket.overrides.numberFont ?? fonts.numberFont);
+  const effectiveTextFont = ticket.useGlobalStyle ? fonts.textFont : (ticket.overrides.textFont ?? fonts.textFont);
+  const numberFontSize = ticket.useGlobalStyle ? layout.numberSize : (ticket.overrides.numberSize ?? layout.numberSize);
+  const textFontSize = ticket.useGlobalStyle ? layout.textSize : (ticket.overrides.textSize ?? layout.textSize);
+  const effectiveLineHeight = ticket.useGlobalStyle ? layout.lineHeight : (ticket.overrides.lineHeight ?? layout.lineHeight);
+  const effectiveLetterSpacing = ticket.useGlobalStyle ? layout.letterSpacing : (ticket.overrides.letterSpacing ?? layout.letterSpacing);
+  const effectiveOffsetX = ticket.useGlobalStyle ? layout.textOffsetX : (ticket.overrides.textOffsetX ?? layout.textOffsetX);
+  const effectiveOffsetY = ticket.useGlobalStyle ? layout.textOffsetY : (ticket.overrides.textOffsetY ?? layout.textOffsetY);
+  const effectiveTicketBg = ticket.useGlobalStyle ? colors.ticketBg : (ticket.overrides.ticketBg ?? colors.ticketBg);
+  const effectiveTextColor = ticket.useGlobalStyle ? colors.textColor : (ticket.overrides.textColor ?? colors.textColor);
 
   const photoPct = layout.photoRatio * 100;
 
@@ -392,7 +417,7 @@ function TicketStub({
       <div
         className="w-full h-full overflow-hidden relative"
         style={{
-          background: colors.ticketBg,
+          background: effectiveTicketBg,
           borderRadius: `${layout.borderRadius}px`,
           display: "grid",
           gridTemplateRows: `1fr ${photoPct}% auto`,
@@ -406,8 +431,8 @@ function TicketStub({
             <span
               className="leading-none"
               style={{
-                color: colors.textColor,
-                fontFamily: numberFont,
+                color: effectiveTextColor,
+                fontFamily: effectiveNumberFont,
                 fontSize: numberFontSize,
                 fontWeight: 600,
               }}
@@ -420,15 +445,15 @@ function TicketStub({
               <TextBlock
                 text={ticket.name}
                 layout={ticket.nameLayout}
-                color={colors.textColor}
-                fontFamily={textFont}
+                color={effectiveTextColor}
+                fontFamily={effectiveTextFont}
                 fontSize={textFontSize}
                 seed={ticket.id.charCodeAt(0) * 17 + 3}
                 mirror={ticket.mirroredName && ticket.nameLayout === "vertical"}
-                lineHeight={layout.lineHeight ?? 1.3}
-                letterSpacing={layout.letterSpacing ?? 0.5}
-                offsetX={layout.textOffsetX ?? 0}
-                offsetY={layout.textOffsetY ?? 0}
+                lineHeight={effectiveLineHeight ?? 1.3}
+                letterSpacing={effectiveLetterSpacing ?? 0.5}
+                offsetX={effectiveOffsetX ?? 0}
+                offsetY={effectiveOffsetY ?? 0}
               />
             </div>
           </div>
@@ -438,26 +463,26 @@ function TicketStub({
             <TextBlock
               text={ticket.titleLine1}
               layout={ticket.titleLine1Layout}
-              color={colors.textColor}
-              fontFamily={textFont}
+              color={effectiveTextColor}
+              fontFamily={effectiveTextFont}
               fontSize={textFontSize}
               seed={ticket.id.charCodeAt(0) * 31 + ticket.id.charCodeAt(1)}
-              lineHeight={layout.lineHeight ?? 1.3}
-              letterSpacing={layout.letterSpacing ?? 0.5}
-              offsetX={layout.textOffsetX ?? 0}
-              offsetY={layout.textOffsetY ?? 0}
+              lineHeight={effectiveLineHeight ?? 1.3}
+              letterSpacing={effectiveLetterSpacing ?? 0.5}
+              offsetX={effectiveOffsetX ?? 0}
+              offsetY={effectiveOffsetY ?? 0}
             />
             <TextBlock
               text={ticket.titleLine2}
               layout={ticket.titleLine2Layout}
-              color={colors.textColor}
-              fontFamily={textFont}
+              color={effectiveTextColor}
+              fontFamily={effectiveTextFont}
               fontSize={textFontSize}
               seed={ticket.id.charCodeAt(0) * 53 + 7}
-              lineHeight={layout.lineHeight ?? 1.3}
-              letterSpacing={layout.letterSpacing ?? 0.5}
-              offsetX={layout.textOffsetX ?? 0}
-              offsetY={layout.textOffsetY ?? 0}
+              lineHeight={effectiveLineHeight ?? 1.3}
+              letterSpacing={effectiveLetterSpacing ?? 0.5}
+              offsetX={effectiveOffsetX ?? 0}
+              offsetY={effectiveOffsetY ?? 0}
             />
           </div>
         </div>
@@ -466,7 +491,7 @@ function TicketStub({
         <div
           className="mx-[6%] overflow-hidden"
           style={{
-            background: colors.ticketBg === "#ffffff" ? "#f5f5f5" : "rgba(255,255,255,0.06)",
+            background: effectiveTicketBg === "#ffffff" ? "#f5f5f5" : "rgba(255,255,255,0.06)",
           }}
         >
           {ticket.photo ? (
@@ -500,7 +525,7 @@ function TicketStub({
                   width: `${layout.qrSize ?? 8}%`,
                   aspectRatio: "1 / 1",
                   padding: "2px",
-                  background: colors.ticketBg === "#ffffff" ? "#f0f0f0" : "rgba(255,255,255,0.08)",
+                  background: effectiveTicketBg === "#ffffff" ? "#f0f0f0" : "rgba(255,255,255,0.08)",
                   borderRadius: "2px",
                 }}
               >
@@ -518,7 +543,7 @@ function TicketStub({
                 style={{
                   width: `${layout.qrSize ?? 8}%`,
                   aspectRatio: "1 / 1",
-                  borderColor: colors.textColor,
+                  borderColor: effectiveTextColor,
                   borderRadius: "2px",
                 }}
               >
@@ -581,6 +606,19 @@ export default function TicketPage() {
   const updateTicket = useCallback((id: string, updates: Partial<TicketData>) => {
     setTickets((prev) => prev.map((t) => (t.id === id ? { ...t, ...updates } : t)));
   }, []);
+
+  const updateOverride = useCallback(
+    (id: string, key: keyof TicketOverrides, value: number | string | undefined) => {
+      setTickets((prev) =>
+        prev.map((t) =>
+          t.id === id
+            ? { ...t, overrides: { ...t.overrides, [key]: value === undefined ? undefined : value } }
+            : t
+        )
+      );
+    },
+    []
+  );
 
   const handlePhotoUpload = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -892,36 +930,48 @@ export default function TicketPage() {
 
                     <Separator className="bg-[#2a2a2a]" />
 
+                    {/* Per-ticket style toggle */}
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs text-[#888] font-medium">此票根样式</p>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-[#aaa]">使用全局</span>
+                        <Switch
+                          checked={selectedTicket.useGlobalStyle}
+                          onCheckedChange={(v) => updateTicket(selectedTicket.id, { useGlobalStyle: v })}
+                        />
+                      </div>
+                    </div>
+
                     {/* Typography */}
                     <p className="text-xs text-[#888] font-medium">文字排版</p>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <Label className="text-xs text-[#aaa]">编号大小 {layout.numberSize}px</Label>
-                        <Slider value={[layout.numberSize]} onValueChange={([v]) => setLayout((l) => ({ ...l, numberSize: v }))} min={8} max={48} step={1} className="py-1" />
+                        <Label className="text-xs text-[#aaa]">编号大小 {(selectedTicket.useGlobalStyle ? layout.numberSize : (selectedTicket.overrides.numberSize ?? layout.numberSize))}px</Label>
+                        <Slider value={[selectedTicket.useGlobalStyle ? layout.numberSize : (selectedTicket.overrides.numberSize ?? layout.numberSize)]} onValueChange={([v]) => selectedTicket.useGlobalStyle ? setLayout((l) => ({ ...l, numberSize: v })) : updateOverride(selectedTicket.id, 'numberSize', v)} min={8} max={48} step={1} className="py-1" />
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-xs text-[#aaa]">文字大小 {layout.textSize}px</Label>
-                        <Slider value={[layout.textSize]} onValueChange={([v]) => setLayout((l) => ({ ...l, textSize: v }))} min={6} max={20} step={1} className="py-1" />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <Label className="text-xs text-[#aaa]">行距 {(layout.lineHeight ?? 1.3).toFixed(1)}</Label>
-                        <Slider value={[layout.lineHeight ?? 1.3]} onValueChange={([v]) => setLayout((l) => ({ ...l, lineHeight: v }))} min={1.0} max={3.0} step={0.1} className="py-1" />
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-xs text-[#aaa]">字间距 {layout.letterSpacing ?? 0.5}px</Label>
-                        <Slider value={[layout.letterSpacing ?? 0.5]} onValueChange={([v]) => setLayout((l) => ({ ...l, letterSpacing: v }))} min={-2} max={10} step={0.5} className="py-1" />
+                        <Label className="text-xs text-[#aaa]">文字大小 {(selectedTicket.useGlobalStyle ? layout.textSize : (selectedTicket.overrides.textSize ?? layout.textSize))}px</Label>
+                        <Slider value={[selectedTicket.useGlobalStyle ? layout.textSize : (selectedTicket.overrides.textSize ?? layout.textSize)]} onValueChange={([v]) => selectedTicket.useGlobalStyle ? setLayout((l) => ({ ...l, textSize: v })) : updateOverride(selectedTicket.id, 'textSize', v)} min={6} max={20} step={1} className="py-1" />
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <Label className="text-xs text-[#aaa]">水平偏移 {layout.textOffsetX ?? 0}px</Label>
-                        <Slider value={[layout.textOffsetX ?? 0]} onValueChange={([v]) => setLayout((l) => ({ ...l, textOffsetX: v }))} min={-20} max={20} step={1} className="py-1" />
+                        <Label className="text-xs text-[#aaa]">行距 {(selectedTicket.useGlobalStyle ? (layout.lineHeight ?? 1.3) : (selectedTicket.overrides.lineHeight ?? layout.lineHeight ?? 1.3)).toFixed(1)}</Label>
+                        <Slider value={[selectedTicket.useGlobalStyle ? (layout.lineHeight ?? 1.3) : (selectedTicket.overrides.lineHeight ?? layout.lineHeight ?? 1.3)]} onValueChange={([v]) => selectedTicket.useGlobalStyle ? setLayout((l) => ({ ...l, lineHeight: v })) : updateOverride(selectedTicket.id, 'lineHeight', v)} min={1.0} max={3.0} step={0.1} className="py-1" />
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-xs text-[#aaa]">垂直偏移 {layout.textOffsetY ?? 0}px</Label>
-                        <Slider value={[layout.textOffsetY ?? 0]} onValueChange={([v]) => setLayout((l) => ({ ...l, textOffsetY: v }))} min={-20} max={20} step={1} className="py-1" />
+                        <Label className="text-xs text-[#aaa]">字间距 {(selectedTicket.useGlobalStyle ? (layout.letterSpacing ?? 0.5) : (selectedTicket.overrides.letterSpacing ?? layout.letterSpacing ?? 0.5))}px</Label>
+                        <Slider value={[selectedTicket.useGlobalStyle ? (layout.letterSpacing ?? 0.5) : (selectedTicket.overrides.letterSpacing ?? layout.letterSpacing ?? 0.5)]} onValueChange={([v]) => selectedTicket.useGlobalStyle ? setLayout((l) => ({ ...l, letterSpacing: v })) : updateOverride(selectedTicket.id, 'letterSpacing', v)} min={-2} max={10} step={0.5} className="py-1" />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs text-[#aaa]">水平偏移 {(selectedTicket.useGlobalStyle ? (layout.textOffsetX ?? 0) : (selectedTicket.overrides.textOffsetX ?? layout.textOffsetX ?? 0))}px</Label>
+                        <Slider value={[selectedTicket.useGlobalStyle ? (layout.textOffsetX ?? 0) : (selectedTicket.overrides.textOffsetX ?? layout.textOffsetX ?? 0)]} onValueChange={([v]) => selectedTicket.useGlobalStyle ? setLayout((l) => ({ ...l, textOffsetX: v })) : updateOverride(selectedTicket.id, 'textOffsetX', v)} min={-20} max={20} step={1} className="py-1" />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-[#aaa]">垂直偏移 {(selectedTicket.useGlobalStyle ? (layout.textOffsetY ?? 0) : (selectedTicket.overrides.textOffsetY ?? layout.textOffsetY ?? 0))}px</Label>
+                        <Slider value={[selectedTicket.useGlobalStyle ? (layout.textOffsetY ?? 0) : (selectedTicket.overrides.textOffsetY ?? layout.textOffsetY ?? 0)]} onValueChange={([v]) => selectedTicket.useGlobalStyle ? setLayout((l) => ({ ...l, textOffsetY: v })) : updateOverride(selectedTicket.id, 'textOffsetY', v)} min={-20} max={20} step={1} className="py-1" />
                       </div>
                     </div>
 
@@ -931,8 +981,8 @@ export default function TicketPage() {
                     <p className="text-xs text-[#888] font-medium">样式</p>
                     <div className="grid grid-cols-2 gap-2">
                       <ColorField label="画布背景" value={colors.pageBg} onChange={(v) => setColors((c) => ({ ...c, pageBg: v }))} />
-                      <ColorField label="票根底色" value={colors.ticketBg} onChange={(v) => setColors((c) => ({ ...c, ticketBg: v }))} />
-                      <ColorField label="文字颜色" value={colors.textColor} onChange={(v) => setColors((c) => ({ ...c, textColor: v }))} />
+                      <ColorField label="票根底色" value={selectedTicket.useGlobalStyle ? colors.ticketBg : (selectedTicket.overrides.ticketBg ?? colors.ticketBg)} onChange={(v) => selectedTicket.useGlobalStyle ? setColors((c) => ({ ...c, ticketBg: v })) : updateOverride(selectedTicket.id, 'ticketBg', v)} />
+                      <ColorField label="文字颜色" value={selectedTicket.useGlobalStyle ? colors.textColor : (selectedTicket.overrides.textColor ?? colors.textColor)} onChange={(v) => selectedTicket.useGlobalStyle ? setColors((c) => ({ ...c, textColor: v })) : updateOverride(selectedTicket.id, 'textColor', v)} />
                       <ColorField label="强调色" value={colors.accentColor} onChange={(v) => setColors((c) => ({ ...c, accentColor: v }))} />
                     </div>
 
@@ -942,7 +992,7 @@ export default function TicketPage() {
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-1">
                         <Label className="text-xs text-[#aaa]">编号字体</Label>
-                        <Select value={fonts.numberFont} onValueChange={(v) => setFonts((f) => ({ ...f, numberFont: v }))}>
+                        <Select value={selectedTicket.useGlobalStyle ? fonts.numberFont : (selectedTicket.overrides.numberFont ?? fonts.numberFont)} onValueChange={(v) => selectedTicket.useGlobalStyle ? setFonts((f) => ({ ...f, numberFont: v })) : updateOverride(selectedTicket.id, 'numberFont', v)}>
                           <SelectTrigger className="bg-[#1a1a1a] border-[#333] h-7 text-xs"><SelectValue /></SelectTrigger>
                           <SelectContent className="bg-[#1a1a1a] border-[#333]">
                             {allFontOptions.map((f) => (<SelectItem key={f} value={f} className="text-xs">{f}</SelectItem>))}
@@ -951,7 +1001,7 @@ export default function TicketPage() {
                       </div>
                       <div className="space-y-1">
                         <Label className="text-xs text-[#aaa]">文字字体</Label>
-                        <Select value={fonts.textFont} onValueChange={(v) => setFonts((f) => ({ ...f, textFont: v }))}>
+                        <Select value={selectedTicket.useGlobalStyle ? fonts.textFont : (selectedTicket.overrides.textFont ?? fonts.textFont)} onValueChange={(v) => selectedTicket.useGlobalStyle ? setFonts((f) => ({ ...f, textFont: v })) : updateOverride(selectedTicket.id, 'textFont', v)}>
                           <SelectTrigger className="bg-[#1a1a1a] border-[#333] h-7 text-xs"><SelectValue /></SelectTrigger>
                           <SelectContent className="bg-[#1a1a1a] border-[#333]">
                             {allFontOptions.map((f) => (<SelectItem key={f} value={f} className="text-xs">{f}</SelectItem>))}
