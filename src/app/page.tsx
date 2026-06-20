@@ -50,6 +50,7 @@ interface LayoutConfig {
   numberSize: number; // px
   textSize: number; // px
   qrGap: number; // gap between photo and QR row (px within ticket)
+  qrSize: number; // QR code width as % of ticket width (4-20)
   lineHeight: number; // 1.0 - 3.0
   letterSpacing: number; // px, -2 to 10
   textOffsetX: number; // px, -20 to 20
@@ -103,6 +104,7 @@ const DEFAULT_LAYOUT: LayoutConfig = {
   numberSize: 22,
   textSize: 10,
   qrGap: 6,
+  qrSize: 8,
   lineHeight: 1.3,
   letterSpacing: 0.5,
   textOffsetX: 0,
@@ -495,8 +497,8 @@ function TicketStub({
               <div
                 className="flex items-center justify-center"
                 style={{
-                  width: "clamp(20px, 6%, 28px)",
-                  height: "clamp(20px, 6%, 28px)",
+                  width: `${layout.qrSize ?? 8}%`,
+                  aspectRatio: "1 / 1",
                   padding: "2px",
                   background: colors.ticketBg === "#ffffff" ? "#f0f0f0" : "rgba(255,255,255,0.08)",
                   borderRadius: "2px",
@@ -514,8 +516,8 @@ function TicketStub({
               <div
                 className="border border-dashed flex items-center justify-center opacity-20"
                 style={{
-                  width: "clamp(20px, 6%, 28px)",
-                  height: "clamp(20px, 6%, 28px)",
+                  width: `${layout.qrSize ?? 8}%`,
+                  aspectRatio: "1 / 1",
                   borderColor: colors.textColor,
                   borderRadius: "2px",
                 }}
@@ -753,9 +755,15 @@ export default function TicketPage() {
                     <Slider value={[layout.qrGap]} onValueChange={([v]) => setLayout((l) => ({ ...l, qrGap: v }))} min={2} max={16} step={1} className="py-1" />
                   </div>
                 </div>
-                <div className="flex items-center justify-between">
-                  <Label className="text-xs text-[#aaa]">显示二维码</Label>
-                  <Switch checked={layout.showQR} onCheckedChange={(v) => setLayout((l) => ({ ...l, showQR: v }))} />
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-[#aaa]">二维码大小 {layout.qrSize ?? 8}%</Label>
+                    <Slider value={[layout.qrSize ?? 8]} onValueChange={([v]) => setLayout((l) => ({ ...l, qrSize: v }))} min={4} max={20} step={1} className="py-1" />
+                  </div>
+                  <div className="flex items-center justify-between px-1">
+                    <Label className="text-xs text-[#aaa]">显示二维码</Label>
+                    <Switch checked={layout.showQR} onCheckedChange={(v) => setLayout((l) => ({ ...l, showQR: v }))} />
+                  </div>
                 </div>
               </TabsContent>
 
@@ -1002,6 +1010,17 @@ export default function TicketPage() {
                     };
                     input.click();
                   }}>选择二维码图片</Button>
+                </div>
+                <Separator className="bg-[#2a2a2a]" />
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs text-[#aaa]">二维码大小 {layout.qrSize ?? 8}%</Label>
+                    <Slider value={[layout.qrSize ?? 8]} onValueChange={([v]) => setLayout((l) => ({ ...l, qrSize: v }))} min={4} max={20} step={1} className="py-1" />
+                  </div>
+                  <div className="flex items-center justify-between px-1">
+                    <Label className="text-xs text-[#aaa]">显示二维码</Label>
+                    <Switch checked={layout.showQR} onCheckedChange={(v) => setLayout((l) => ({ ...l, showQR: v }))} />
+                  </div>
                 </div>
                 <Separator className="bg-[#2a2a2a]" />
                 <div className="space-y-2">
