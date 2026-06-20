@@ -947,11 +947,11 @@ export default function TicketPage() {
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
                         <Label className="text-xs text-[#aaa]">编号大小 {(selectedTicket.useGlobalStyle ? layout.numberSize : (selectedTicket.overrides.numberSize ?? layout.numberSize))}px</Label>
-                        <Slider value={[selectedTicket.useGlobalStyle ? layout.numberSize : (selectedTicket.overrides.numberSize ?? layout.numberSize)]} onValueChange={([v]) => selectedTicket.useGlobalStyle ? setLayout((l) => ({ ...l, numberSize: v })) : updateOverride(selectedTicket.id, 'numberSize', v)} min={8} max={48} step={1} className="py-1" />
+                        <Slider value={[selectedTicket.useGlobalStyle ? layout.numberSize : (selectedTicket.overrides.numberSize ?? layout.numberSize)]} onValueChange={([v]) => selectedTicket.useGlobalStyle ? setLayout((l) => ({ ...l, numberSize: v })) : updateOverride(selectedTicket.id, 'numberSize', v)} min={8} max={80} step={1} className="py-1" />
                       </div>
                       <div className="space-y-1">
                         <Label className="text-xs text-[#aaa]">文字大小 {(selectedTicket.useGlobalStyle ? layout.textSize : (selectedTicket.overrides.textSize ?? layout.textSize))}px</Label>
-                        <Slider value={[selectedTicket.useGlobalStyle ? layout.textSize : (selectedTicket.overrides.textSize ?? layout.textSize)]} onValueChange={([v]) => selectedTicket.useGlobalStyle ? setLayout((l) => ({ ...l, textSize: v })) : updateOverride(selectedTicket.id, 'textSize', v)} min={6} max={20} step={1} className="py-1" />
+                        <Slider value={[selectedTicket.useGlobalStyle ? layout.textSize : (selectedTicket.overrides.textSize ?? layout.textSize)]} onValueChange={([v]) => selectedTicket.useGlobalStyle ? setLayout((l) => ({ ...l, textSize: v })) : updateOverride(selectedTicket.id, 'textSize', v)} min={6} max={48} step={1} className="py-1" />
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
@@ -1092,11 +1092,11 @@ export default function TicketPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <Label className="text-xs text-[#aaa]">编号大小 {layout.numberSize}px</Label>
-                    <Slider value={[layout.numberSize]} onValueChange={([v]) => setLayout((l) => ({ ...l, numberSize: v }))} min={8} max={48} step={1} className="py-1" />
+                    <Slider value={[layout.numberSize]} onValueChange={([v]) => setLayout((l) => ({ ...l, numberSize: v }))} min={8} max={80} step={1} className="py-1" />
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs text-[#aaa]">文字大小 {layout.textSize}px</Label>
-                    <Slider value={[layout.textSize]} onValueChange={([v]) => setLayout((l) => ({ ...l, textSize: v }))} min={6} max={20} step={1} className="py-1" />
+                    <Slider value={[layout.textSize]} onValueChange={([v]) => setLayout((l) => ({ ...l, textSize: v }))} min={6} max={48} step={1} className="py-1" />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
