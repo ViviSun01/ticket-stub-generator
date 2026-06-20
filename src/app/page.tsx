@@ -330,9 +330,7 @@ function TicketStub({
   const numberFontSize = numberFontSizeMap[numberSize] ?? numberFontSizeMap[3];
   const textFontSize = "clamp(6px, 1.5vw, 11px)";
 
-  // Compute section heights
   const photoPct = layout.photoRatio * 100;
-  const textPct = 100 - photoPct;
 
   return (
     <div
@@ -352,16 +350,18 @@ function TicketStub({
         />
       )}
 
-      {/* Ticket body */}
+      {/* Ticket body — CSS Grid for precise section sizing */}
       <div
-        className="w-full h-full flex flex-col overflow-hidden relative"
-        style={{ background: colors.ticketBg, borderRadius: `${layout.borderRadius}px` }}
+        className="w-full h-full overflow-hidden relative"
+        style={{
+          background: colors.ticketBg,
+          borderRadius: `${layout.borderRadius}px`,
+          display: "grid",
+          gridTemplateRows: `1fr ${photoPct}% auto`,
+        }}
       >
-        {/* ===== Top text area ===== */}
-        <div
-          className="shrink-0 flex gap-[4%] p-[6%] overflow-hidden"
-          style={{ height: `${textPct}%` }}
-        >
+        {/* ===== Row 1: text area ===== */}
+        <div className="flex gap-[4%] p-[6%] overflow-hidden min-h-0">
           {/* Left column: number + name */}
           <div className="flex flex-col justify-between shrink-0" style={{ width: "18%" }}>
             {/* Number */}
@@ -412,11 +412,10 @@ function TicketStub({
           </div>
         </div>
 
-        {/* ===== Photo area — fixed, independent ===== */}
+        {/* ===== Row 2: photo area — fixed % of ticket height ===== */}
         <div
-          className="shrink-0 mx-[6%] overflow-hidden"
+          className="mx-[6%] overflow-hidden"
           style={{
-            height: `${photoPct}%`,
             background: colors.ticketBg === "#ffffff" ? "#f5f5f5" : "rgba(255,255,255,0.06)",
           }}
         >
@@ -434,31 +433,46 @@ function TicketStub({
           )}
         </div>
 
-        {/* ===== QR row — below photo, with gap ===== */}
+        {/* ===== Row 3: QR row — below photo with fixed gap ===== */}
         {layout.showQR && (
           <div
-            className="shrink-0 flex items-center justify-end px-[6%]"
-            style={{ paddingTop: layout.qrGap, paddingBottom: layout.qrGap }}
+            className="flex items-center justify-end px-[6%]"
+            style={{
+              paddingTop: layout.qrGap || 6,
+              paddingBottom: Math.max(layout.qrGap || 6, 6),
+              minHeight: "32px",
+            }}
           >
             {ticket.qrCode ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={ticket.qrCode}
-                alt="QR"
-                className="object-contain"
-                style={{ width: "clamp(14px, 4vw, 24px)", height: "clamp(14px, 4vw, 24px)" }}
-                draggable={false}
-              />
-            ) : (
               <div
-                className="border border-dashed flex items-center justify-center opacity-15"
+                className="flex items-center justify-center"
                 style={{
-                  width: "clamp(14px, 4vw, 24px)",
-                  height: "clamp(14px, 4vw, 24px)",
-                  borderColor: colors.textColor,
+                  width: "clamp(20px, 6%, 28px)",
+                  height: "clamp(20px, 6%, 28px)",
+                  padding: "2px",
+                  background: colors.ticketBg === "#ffffff" ? "#f0f0f0" : "rgba(255,255,255,0.08)",
+                  borderRadius: "2px",
                 }}
               >
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={ticket.qrCode}
+                  alt="QR"
+                  className="w-full h-full object-contain"
+                  draggable={false}
+                />
+              </div>
+            ) : (
+              <div
+                className="border border-dashed flex items-center justify-center opacity-20"
+                style={{
+                  width: "clamp(20px, 6%, 28px)",
+                  height: "clamp(20px, 6%, 28px)",
+                  borderColor: colors.textColor,
+                  borderRadius: "2px",
+                }}
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <rect x="3" y="3" width="7" height="7" />
                   <rect x="14" y="3" width="7" height="7" />
                   <rect x="3" y="14" width="7" height="7" />
