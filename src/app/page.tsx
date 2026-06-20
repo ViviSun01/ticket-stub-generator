@@ -657,7 +657,7 @@ export default function TicketPage() {
           <p className="text-xs text-[#888] mt-0.5">上传照片与文字，生成票根排版</p>
         </div>
 
-        <ScrollArea className="flex-1">
+        <ScrollArea className="flex-1 min-h-0">
           <div className="p-4 space-y-4">
             <Tabs defaultValue="layout" className="w-full">
               <TabsList className="w-full bg-[#1a1a1a] h-8">
@@ -703,29 +703,35 @@ export default function TicketPage() {
                 <Separator className="bg-[#2a2a2a]" />
 
                 {/* Dimensions */}
-                <div className="space-y-2">
-                  <Label className="text-xs text-[#aaa]">票根宽度: {layout.stubWidth}mm</Label>
-                  <Slider value={[layout.stubWidth]} onValueChange={([v]) => setLayout((l) => ({ ...l, stubWidth: v }))} min={30} max={120} step={5} className="py-1" />
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-[#aaa]">宽度 {layout.stubWidth}mm</Label>
+                    <Slider value={[layout.stubWidth]} onValueChange={([v]) => setLayout((l) => ({ ...l, stubWidth: v }))} min={30} max={120} step={5} className="py-1" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-[#aaa]">高度 {layout.stubHeight}mm</Label>
+                    <Slider value={[layout.stubHeight]} onValueChange={([v]) => setLayout((l) => ({ ...l, stubHeight: v }))} min={50} max={180} step={5} className="py-1" />
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label className="text-xs text-[#aaa]">票根高度: {layout.stubHeight}mm</Label>
-                  <Slider value={[layout.stubHeight]} onValueChange={([v]) => setLayout((l) => ({ ...l, stubHeight: v }))} min={50} max={180} step={5} className="py-1" />
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-[#aaa]">间距 {layout.gap}px</Label>
+                    <Slider value={[layout.gap]} onValueChange={([v]) => setLayout((l) => ({ ...l, gap: v }))} min={4} max={40} step={2} className="py-1" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-[#aaa]">圆角 {layout.borderRadius}px</Label>
+                    <Slider value={[layout.borderRadius]} onValueChange={([v]) => setLayout((l) => ({ ...l, borderRadius: v }))} min={0} max={16} step={1} className="py-1" />
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label className="text-xs text-[#aaa]">照片占比: {Math.round(layout.photoRatio * 100)}%</Label>
-                  <Slider value={[layout.photoRatio * 100]} onValueChange={([v]) => setLayout((l) => ({ ...l, photoRatio: v / 100 }))} min={30} max={80} step={5} className="py-1" />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-xs text-[#aaa]">间距: {layout.gap}px</Label>
-                  <Slider value={[layout.gap]} onValueChange={([v]) => setLayout((l) => ({ ...l, gap: v }))} min={4} max={40} step={2} className="py-1" />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-xs text-[#aaa]">圆角: {layout.borderRadius}px</Label>
-                  <Slider value={[layout.borderRadius]} onValueChange={([v]) => setLayout((l) => ({ ...l, borderRadius: v }))} min={0} max={16} step={1} className="py-1" />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-xs text-[#aaa]">二维码与照片间距: {layout.qrGap}px</Label>
-                  <Slider value={[layout.qrGap]} onValueChange={([v]) => setLayout((l) => ({ ...l, qrGap: v }))} min={2} max={16} step={1} className="py-1" />
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-[#aaa]">照片占比 {Math.round(layout.photoRatio * 100)}%</Label>
+                    <Slider value={[layout.photoRatio * 100]} onValueChange={([v]) => setLayout((l) => ({ ...l, photoRatio: v / 100 }))} min={30} max={80} step={5} className="py-1" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-[#aaa]">QR间距 {layout.qrGap}px</Label>
+                    <Slider value={[layout.qrGap]} onValueChange={([v]) => setLayout((l) => ({ ...l, qrGap: v }))} min={2} max={16} step={1} className="py-1" />
+                  </div>
                 </div>
                 <div className="flex items-center justify-between">
                   <Label className="text-xs text-[#aaa]">显示二维码</Label>
@@ -857,65 +863,75 @@ export default function TicketPage() {
 
                     {/* Typography */}
                     <p className="text-xs text-[#888] font-medium">文字排版</p>
-                    <div className="space-y-2">
-                      <Label className="text-xs text-[#aaa]">编号大小: {layout.numberSize}px</Label>
-                      <Slider value={[layout.numberSize]} onValueChange={([v]) => setLayout((l) => ({ ...l, numberSize: v }))} min={8} max={48} step={1} className="py-1" />
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs text-[#aaa]">编号大小 {layout.numberSize}px</Label>
+                        <Slider value={[layout.numberSize]} onValueChange={([v]) => setLayout((l) => ({ ...l, numberSize: v }))} min={8} max={48} step={1} className="py-1" />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-[#aaa]">文字大小 {layout.textSize}px</Label>
+                        <Slider value={[layout.textSize]} onValueChange={([v]) => setLayout((l) => ({ ...l, textSize: v }))} min={6} max={20} step={1} className="py-1" />
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label className="text-xs text-[#aaa]">文字大小: {layout.textSize}px</Label>
-                      <Slider value={[layout.textSize]} onValueChange={([v]) => setLayout((l) => ({ ...l, textSize: v }))} min={6} max={20} step={1} className="py-1" />
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs text-[#aaa]">行距 {(layout.lineHeight ?? 1.3).toFixed(1)}</Label>
+                        <Slider value={[layout.lineHeight ?? 1.3]} onValueChange={([v]) => setLayout((l) => ({ ...l, lineHeight: v }))} min={1.0} max={3.0} step={0.1} className="py-1" />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-[#aaa]">字间距 {layout.letterSpacing ?? 0.5}px</Label>
+                        <Slider value={[layout.letterSpacing ?? 0.5]} onValueChange={([v]) => setLayout((l) => ({ ...l, letterSpacing: v }))} min={-2} max={10} step={0.5} className="py-1" />
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label className="text-xs text-[#aaa]">行距: {(layout.lineHeight ?? 1.3).toFixed(1)}</Label>
-                      <Slider value={[layout.lineHeight ?? 1.3]} onValueChange={([v]) => setLayout((l) => ({ ...l, lineHeight: v }))} min={1.0} max={3.0} step={0.1} className="py-1" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-xs text-[#aaa]">字间距: {layout.letterSpacing ?? 0.5}px</Label>
-                      <Slider value={[layout.letterSpacing ?? 0.5]} onValueChange={([v]) => setLayout((l) => ({ ...l, letterSpacing: v }))} min={-2} max={10} step={0.5} className="py-1" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-xs text-[#aaa]">文字水平偏移: {layout.textOffsetX ?? 0}px</Label>
-                      <Slider value={[layout.textOffsetX ?? 0]} onValueChange={([v]) => setLayout((l) => ({ ...l, textOffsetX: v }))} min={-20} max={20} step={1} className="py-1" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-xs text-[#aaa]">文字垂直偏移: {layout.textOffsetY ?? 0}px</Label>
-                      <Slider value={[layout.textOffsetY ?? 0]} onValueChange={([v]) => setLayout((l) => ({ ...l, textOffsetY: v }))} min={-20} max={20} step={1} className="py-1" />
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs text-[#aaa]">水平偏移 {layout.textOffsetX ?? 0}px</Label>
+                        <Slider value={[layout.textOffsetX ?? 0]} onValueChange={([v]) => setLayout((l) => ({ ...l, textOffsetX: v }))} min={-20} max={20} step={1} className="py-1" />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-[#aaa]">垂直偏移 {layout.textOffsetY ?? 0}px</Label>
+                        <Slider value={[layout.textOffsetY ?? 0]} onValueChange={([v]) => setLayout((l) => ({ ...l, textOffsetY: v }))} min={-20} max={20} step={1} className="py-1" />
+                      </div>
                     </div>
 
                     <Separator className="bg-[#2a2a2a]" />
 
                     {/* Style */}
                     <p className="text-xs text-[#888] font-medium">样式</p>
-                    <ColorField label="画布背景" value={colors.pageBg} onChange={(v) => setColors((c) => ({ ...c, pageBg: v }))} />
-                    <ColorField label="票根底色" value={colors.ticketBg} onChange={(v) => setColors((c) => ({ ...c, ticketBg: v }))} />
-                    <ColorField label="文字颜色" value={colors.textColor} onChange={(v) => setColors((c) => ({ ...c, textColor: v }))} />
-                    <ColorField label="强调色" value={colors.accentColor} onChange={(v) => setColors((c) => ({ ...c, accentColor: v }))} />
+                    <div className="grid grid-cols-2 gap-2">
+                      <ColorField label="画布背景" value={colors.pageBg} onChange={(v) => setColors((c) => ({ ...c, pageBg: v }))} />
+                      <ColorField label="票根底色" value={colors.ticketBg} onChange={(v) => setColors((c) => ({ ...c, ticketBg: v }))} />
+                      <ColorField label="文字颜色" value={colors.textColor} onChange={(v) => setColors((c) => ({ ...c, textColor: v }))} />
+                      <ColorField label="强调色" value={colors.accentColor} onChange={(v) => setColors((c) => ({ ...c, accentColor: v }))} />
+                    </div>
 
                     <Separator className="bg-[#2a2a2a]" />
 
                     <p className="text-xs text-[#888] font-medium">字体</p>
-                    <div className="space-y-2">
-                      <Label className="text-xs text-[#aaa]">编号字体</Label>
-                      <Select value={fonts.numberFont} onValueChange={(v) => setFonts((f) => ({ ...f, numberFont: v }))}>
-                        <SelectTrigger className="bg-[#1a1a1a] border-[#333] h-8 text-sm"><SelectValue /></SelectTrigger>
-                        <SelectContent className="bg-[#1a1a1a] border-[#333]">
-                          {allFontOptions.map((f) => (<SelectItem key={f} value={f}>{f}</SelectItem>))}
-                        </SelectContent>
-                      </Select>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <Label className="text-xs text-[#aaa]">编号字体</Label>
+                        <Select value={fonts.numberFont} onValueChange={(v) => setFonts((f) => ({ ...f, numberFont: v }))}>
+                          <SelectTrigger className="bg-[#1a1a1a] border-[#333] h-7 text-xs"><SelectValue /></SelectTrigger>
+                          <SelectContent className="bg-[#1a1a1a] border-[#333]">
+                            {allFontOptions.map((f) => (<SelectItem key={f} value={f} className="text-xs">{f}</SelectItem>))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs text-[#aaa]">文字字体</Label>
+                        <Select value={fonts.textFont} onValueChange={(v) => setFonts((f) => ({ ...f, textFont: v }))}>
+                          <SelectTrigger className="bg-[#1a1a1a] border-[#333] h-7 text-xs"><SelectValue /></SelectTrigger>
+                          <SelectContent className="bg-[#1a1a1a] border-[#333]">
+                            {allFontOptions.map((f) => (<SelectItem key={f} value={f} className="text-xs">{f}</SelectItem>))}
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label className="text-xs text-[#aaa]">文字字体</Label>
-                      <Select value={fonts.textFont} onValueChange={(v) => setFonts((f) => ({ ...f, textFont: v }))}>
-                        <SelectTrigger className="bg-[#1a1a1a] border-[#333] h-8 text-sm"><SelectValue /></SelectTrigger>
-                        <SelectContent className="bg-[#1a1a1a] border-[#333]">
-                          {allFontOptions.map((f) => (<SelectItem key={f} value={f}>{f}</SelectItem>))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <Label className="text-xs text-[#aaa]">上传自定义字体</Label>
-                      <p className="text-[10px] text-[#666]">支持 .ttf / .otf / .woff / .woff2</p>
-                      <Button variant="outline" size="sm" className="w-full border-[#333] text-xs h-8 bg-[#1a1a1a] hover:bg-[#252525]" onClick={() => fontInputRef.current?.click()}>
+                      <p className="text-[10px] text-[#666]">.ttf / .otf / .woff / .woff2</p>
+                      <Button variant="outline" size="sm" className="w-full border-[#333] text-xs h-7 bg-[#1a1a1a] hover:bg-[#252525]" onClick={() => fontInputRef.current?.click()}>
                         选择字体文件
                       </Button>
                     </div>
@@ -923,7 +939,7 @@ export default function TicketPage() {
                       <div className="space-y-1">
                         <Label className="text-xs text-[#aaa]">已上传字体</Label>
                         {fonts.customFonts.map((cf, idx) => (
-                          <div key={idx} className="flex items-center justify-between bg-[#1a1a1a] rounded px-2 py-1.5">
+                          <div key={idx} className="flex items-center justify-between bg-[#1a1a1a] rounded px-2 py-1">
                             <span className="text-xs text-[#ccc]">{cf.name}</span>
                             <button className="text-[10px] text-red-400 hover:text-red-300" onClick={() => setFonts((f) => ({ ...f, customFonts: f.customFonts.filter((_, i) => i !== idx) }))}>移除</button>
                           </div>
