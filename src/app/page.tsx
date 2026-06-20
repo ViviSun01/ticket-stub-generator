@@ -620,7 +620,7 @@ export default function TicketPage() {
     [tickets]
   );
 
-  const applyGlobalText = useCallback((field: "titleLine1" | "titleLine2", value: string) => {
+  const applyGlobalText = useCallback((field: "titleLine1" | "titleLine2" | "name", value: string) => {
     setTickets((prev) => prev.map((t) => ({ ...t, [field]: value })));
   }, []);
 
@@ -796,7 +796,7 @@ export default function TicketPage() {
                         value={selectedTicket.titleLine1}
                         onChange={(e) => updateTicket(selectedTicket.id, { titleLine1: e.target.value })}
                         placeholder="如：摄影展览"
-                        rows={2}
+                        rows={3}
                         className="w-full bg-[#1a1a1a] border border-[#333] rounded-md px-3 py-1.5 text-sm text-white placeholder:text-[#666] focus:outline-none focus:ring-1 focus:ring-[#d4a853] resize-none"
                       />
                     </div>
@@ -814,7 +814,7 @@ export default function TicketPage() {
                         value={selectedTicket.titleLine2}
                         onChange={(e) => updateTicket(selectedTicket.id, { titleLine2: e.target.value })}
                         placeholder="如：2025 春季"
-                        rows={2}
+                        rows={3}
                         className="w-full bg-[#1a1a1a] border border-[#333] rounded-md px-3 py-1.5 text-sm text-white placeholder:text-[#666] focus:outline-none focus:ring-1 focus:ring-[#d4a853] resize-none"
                       />
                     </div>
@@ -832,7 +832,7 @@ export default function TicketPage() {
                         value={selectedTicket.name}
                         onChange={(e) => updateTicket(selectedTicket.id, { name: e.target.value })}
                         placeholder="如：张三"
-                        rows={2}
+                        rows={3}
                         className="w-full bg-[#1a1a1a] border border-[#333] rounded-md px-3 py-1.5 text-sm text-white placeholder:text-[#666] focus:outline-none focus:ring-1 focus:ring-[#d4a853] resize-none"
                       />
                     </div>
@@ -1025,8 +1025,9 @@ export default function TicketPage() {
                 <Separator className="bg-[#2a2a2a]" />
                 <div className="space-y-2">
                   <Label className="text-xs text-[#aaa]">全局文字</Label>
-                  <textarea placeholder="文字第一行" rows={2} className="w-full bg-[#1a1a1a] border border-[#333] rounded-md px-3 py-1.5 text-sm text-white placeholder:text-[#666] focus:outline-none focus:ring-1 focus:ring-[#d4a853] resize-none" onChange={(e) => applyGlobalText("titleLine1", e.target.value)} />
-                  <textarea placeholder="文字第二行" rows={2} className="w-full bg-[#1a1a1a] border border-[#333] rounded-md px-3 py-1.5 text-sm text-white placeholder:text-[#666] focus:outline-none focus:ring-1 focus:ring-[#d4a853] resize-none" onChange={(e) => applyGlobalText("titleLine2", e.target.value)} />
+                  <textarea placeholder="文字第一行" rows={3} className="w-full bg-[#1a1a1a] border border-[#333] rounded-md px-3 py-1.5 text-sm text-white placeholder:text-[#666] focus:outline-none focus:ring-1 focus:ring-[#d4a853] resize-none" onChange={(e) => applyGlobalText("titleLine1", e.target.value)} />
+                  <textarea placeholder="文字第二行" rows={3} className="w-full bg-[#1a1a1a] border border-[#333] rounded-md px-3 py-1.5 text-sm text-white placeholder:text-[#666] focus:outline-none focus:ring-1 focus:ring-[#d4a853] resize-none" onChange={(e) => applyGlobalText("titleLine2", e.target.value)} />
+                  <textarea placeholder="署名" rows={3} className="w-full bg-[#1a1a1a] border border-[#333] rounded-md px-3 py-1.5 text-sm text-white placeholder:text-[#666] focus:outline-none focus:ring-1 focus:ring-[#d4a853] resize-none" onChange={(e) => applyGlobalText("name", e.target.value)} />
                 </div>
                 <Separator className="bg-[#2a2a2a]" />
                 <div className="space-y-2">
