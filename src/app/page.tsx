@@ -50,6 +50,10 @@ interface LayoutConfig {
   numberSize: number; // px
   textSize: number; // px
   qrGap: number; // gap between photo and QR row (px within ticket)
+  lineHeight: number; // 1.0 - 3.0
+  letterSpacing: number; // px, -2 to 10
+  textOffsetX: number; // px, -20 to 20
+  textOffsetY: number; // px, -20 to 20
 }
 
 interface ColorConfig {
@@ -99,6 +103,10 @@ const DEFAULT_LAYOUT: LayoutConfig = {
   numberSize: 22,
   textSize: 10,
   qrGap: 6,
+  lineHeight: 1.3,
+  letterSpacing: 0.5,
+  textOffsetX: 0,
+  textOffsetY: 0,
 };
 
 const DEFAULT_COLORS: ColorConfig = {
@@ -193,6 +201,10 @@ function TextBlock({
   fontSize,
   seed,
   mirror,
+  lineHeight,
+  letterSpacing,
+  offsetX,
+  offsetY,
 }: {
   text: string;
   layout: TextLayout;
@@ -201,8 +213,16 @@ function TextBlock({
   fontSize: number;
   seed: number;
   mirror?: boolean;
+  lineHeight: number;
+  letterSpacing: number;
+  offsetX: number;
+  offsetY: number;
 }) {
   if (!text) return null;
+
+  const wrapperStyle: React.CSSProperties = {
+    transform: `translate(${offsetX}px, ${offsetY}px)`,
+  };
 
   if (layout === "vertical") {
     return (
@@ -213,9 +233,9 @@ function TextBlock({
           fontSize,
           writingMode: "vertical-rl",
           textOrientation: "mixed",
-          letterSpacing: "0.08em",
-          lineHeight: 1.3,
-          transform: mirror ? "scaleX(-1)" : "none",
+          letterSpacing: `${letterSpacing}px`,
+          lineHeight,
+          transform: mirror ? `scaleX(-1) translate(${-offsetX}px, ${offsetY}px)` : `translate(${offsetX}px, ${offsetY}px)`,
           display: "inline-block",
         }}
       >
@@ -226,21 +246,23 @@ function TextBlock({
 
   if (layout === "grid") {
     const chars = text.split("");
-    const cellSize = fontSize * 2;
+    const cellSize = Math.max(fontSize * lineHeight + letterSpacing, fontSize * 1.5);
     return (
-      <div
-        className="grid"
-        style={{
-          gridTemplateColumns: `repeat(auto-fill, ${cellSize}px)`,
-          gridAutoRows: `${cellSize}px`,
-          gap: "0px",
-        }}
-      >
-        {chars.map((ch, i) => (
-          <span key={i} className="flex items-center justify-center" style={{ color, fontFamily, fontSize, lineHeight: 1 }}>
-            {ch}
-          </span>
-        ))}
+      <div style={wrapperStyle}>
+        <div
+          className="grid"
+          style={{
+            gridTemplateColumns: `repeat(auto-fill, ${cellSize}px)`,
+            gridAutoRows: `${cellSize}px`,
+            gap: `${Math.max(letterSpacing, 0)}px`,
+          }}
+        >
+          {chars.map((ch, i) => (
+            <span key={i} className="flex items-center justify-center" style={{ color, fontFamily, fontSize, lineHeight }}>
+              {ch}
+            </span>
+          ))}
+        </div>
       </div>
     );
   }
@@ -254,7 +276,7 @@ function TextBlock({
     rot: (rand() - 0.5) * 40,
   }));
   return (
-    <div className="relative" style={{ minHeight: fontSize * 3 }}>
+    <div className="relative" style={{ minHeight: fontSize * 3, ...wrapperStyle }}>
       {chars.map((ch, i) => (
         <span
           key={i}
@@ -265,7 +287,8 @@ function TextBlock({
             color,
             fontFamily,
             fontSize,
-            lineHeight: 1,
+            lineHeight,
+            letterSpacing: `${letterSpacing}px`,
             transform: `rotate(${positions[i].rot}deg)`,
             transformOrigin: "center center",
           }}
@@ -380,6 +403,10 @@ function TicketStub({
                 fontSize={textFontSize}
                 seed={ticket.id.charCodeAt(0) * 17 + 3}
                 mirror={ticket.mirroredName && ticket.nameLayout === "vertical"}
+                lineHeight={layout.lineHeight ?? 1.3}
+                letterSpacing={layout.letterSpacing ?? 0.5}
+                offsetX={layout.textOffsetX ?? 0}
+                offsetY={layout.textOffsetY ?? 0}
               />
             </div>
           </div>
@@ -393,6 +420,10 @@ function TicketStub({
               fontFamily={textFont}
               fontSize={textFontSize}
               seed={ticket.id.charCodeAt(0) * 31 + ticket.id.charCodeAt(1)}
+              lineHeight={layout.lineHeight ?? 1.3}
+              letterSpacing={layout.letterSpacing ?? 0.5}
+              offsetX={layout.textOffsetX ?? 0}
+              offsetY={layout.textOffsetY ?? 0}
             />
             <TextBlock
               text={ticket.titleLine2}
@@ -401,6 +432,10 @@ function TicketStub({
               fontFamily={textFont}
               fontSize={textFontSize}
               seed={ticket.id.charCodeAt(0) * 53 + 7}
+              lineHeight={layout.lineHeight ?? 1.3}
+              letterSpacing={layout.letterSpacing ?? 0.5}
+              offsetX={layout.textOffsetX ?? 0}
+              offsetY={layout.textOffsetY ?? 0}
             />
           </div>
         </div>
@@ -696,6 +731,22 @@ export default function TicketPage() {
                 <div className="space-y-2">
                   <Label className="text-xs text-[#aaa]">文字大小: {layout.textSize}px</Label>
                   <Slider value={[layout.textSize]} onValueChange={([v]) => setLayout((l) => ({ ...l, textSize: v }))} min={6} max={20} step={1} className="py-1" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-xs text-[#aaa]">行距: {(layout.lineHeight ?? 1.3).toFixed(1)}</Label>
+                  <Slider value={[layout.lineHeight ?? 1.3]} onValueChange={([v]) => setLayout((l) => ({ ...l, lineHeight: v }))} min={1.0} max={3.0} step={0.1} className="py-1" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-xs text-[#aaa]">字间距: {layout.letterSpacing ?? 0.5}px</Label>
+                  <Slider value={[layout.letterSpacing ?? 0.5]} onValueChange={([v]) => setLayout((l) => ({ ...l, letterSpacing: v }))} min={-2} max={10} step={0.5} className="py-1" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-xs text-[#aaa]">文字水平偏移: {layout.textOffsetX ?? 0}px</Label>
+                  <Slider value={[layout.textOffsetX ?? 0]} onValueChange={([v]) => setLayout((l) => ({ ...l, textOffsetX: v }))} min={-20} max={20} step={1} className="py-1" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-xs text-[#aaa]">文字垂直偏移: {layout.textOffsetY ?? 0}px</Label>
+                  <Slider value={[layout.textOffsetY ?? 0]} onValueChange={([v]) => setLayout((l) => ({ ...l, textOffsetY: v }))} min={-20} max={20} step={1} className="py-1" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-xs text-[#aaa]">二维码与照片间距: {layout.qrGap}px</Label>
