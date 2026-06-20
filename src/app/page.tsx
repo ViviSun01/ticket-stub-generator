@@ -32,15 +32,21 @@ interface TicketData {
   qrCode: string | null;
 }
 
+/** Text layout mode */
+type TextLayout = "vertical" | "grid" | "random";
+
 interface LayoutConfig {
   columns: number;
   rows: number;
-  stubWidth: number; // mm
-  stubHeight: number; // mm
-  gap: number; // px
+  stubWidth: number;
+  stubHeight: number;
+  gap: number;
   showQR: boolean;
-  borderRadius: number; // px
-  photoRatio: number; // photo height as fraction of ticket height (0.4-0.7)
+  borderRadius: number;
+  photoRatio: number;
+  textLayout: TextLayout;
+  numberSize: number; // 1-5 scale multiplier
+  qrGap: number; // fixed gap between photo bottom and QR (px)
 }
 
 interface ColorConfig {
@@ -59,7 +65,7 @@ interface FontConfig {
 type ViewMode = "single" | "batch";
 
 /* ------------------------------------------------------------------ */
-/*  Helpers                                                            */
+/*  Constants                                                          */
 /* ------------------------------------------------------------------ */
 
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -84,6 +90,9 @@ const DEFAULT_LAYOUT: LayoutConfig = {
   showQR: true,
   borderRadius: 4,
   photoRatio: 0.55,
+  textLayout: "vertical",
+  numberSize: 3,
+  qrGap: 6,
 };
 
 const DEFAULT_COLORS: ColorConfig = {
@@ -102,6 +111,12 @@ const SYSTEM_FONTS = [
   "serif",
   "sans-serif",
   "monospace",
+];
+
+const TEXT_LAYOUT_OPTIONS: { value: TextLayout; label: string; desc: string }[] = [
+  { value: "vertical", label: "竖排", desc: "传统竖排从右到左" },
+  { value: "grid", label: "网格", desc: "字符按网格均匀分布" },
+  { value: "random", label: "随机", desc: "字符随机散落在票根上" },
 ];
 
 const fileToDataURL = (file: File): Promise<string> =>
@@ -128,16 +143,10 @@ function useCustomFonts(initial: FontConfig) {
     }));
   }, []);
 
-  // Register @font-face for custom fonts
   useEffect(() => {
     fonts.customFonts.forEach((cf) => {
       const fontFace = new FontFace(cf.name, `url(${cf.dataUrl})`);
-      fontFace
-        .load()
-        .then((loaded) => {
-          document.fonts.add(loaded);
-        })
-        .catch(() => {});
+      fontFace.load().then((loaded) => document.fonts.add(loaded)).catch(() => {});
     });
   }, [fonts.customFonts]);
 
@@ -178,6 +187,118 @@ function ColorField({
 }
 
 /* ------------------------------------------------------------------ */
+/*  Deterministic pseudo-random for "random" layout                    */
+/* ------------------------------------------------------------------ */
+
+function seededRandom(seed: number): () => number {
+  let s = seed;
+  return () => {
+    s = (s * 16807 + 0) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/*  GridText — characters placed on a grid                             */
+/* ------------------------------------------------------------------ */
+
+function GridText({
+  text,
+  color,
+  fontFamily,
+  fontSize,
+}: {
+  text: string;
+  color: string;
+  fontFamily: string;
+  fontSize: number;
+}) {
+  if (!text) return null;
+  const chars = text.split("");
+  const cellSize = fontSize * 1.8;
+
+  return (
+    <div className="absolute inset-0 overflow-hidden">
+      <div
+        className="grid"
+        style={{
+          gridTemplateColumns: `repeat(auto-fill, ${cellSize}px)`,
+          gridAutoRows: `${cellSize}px`,
+          gap: "1px",
+        }}
+      >
+        {chars.map((ch, i) => (
+          <span
+            key={i}
+            className="flex items-center justify-center"
+            style={{
+              color,
+              fontFamily,
+              fontSize,
+              lineHeight: 1,
+            }}
+          >
+            {ch}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  RandomText — characters scattered randomly                         */
+/* ------------------------------------------------------------------ */
+
+function RandomText({
+  text,
+  color,
+  fontFamily,
+  fontSize,
+  seed,
+}: {
+  text: string;
+  color: string;
+  fontFamily: string;
+  fontSize: number;
+  seed: number;
+}) {
+  if (!text) return null;
+  const chars = text.split("");
+  const rand = seededRandom(seed);
+
+  // Pre-calculate positions as percentages so they scale with container
+  const positions = chars.map(() => ({
+    xPct: rand() * 85, // leave 15% margin so chars don't overflow
+    yPct: rand() * 85,
+    rot: (rand() - 0.5) * 30,
+  }));
+
+  return (
+    <div className="absolute inset-0 overflow-hidden">
+      {chars.map((ch, i) => (
+        <span
+          key={i}
+          className="absolute"
+          style={{
+            left: `${positions[i].xPct}%`,
+            top: `${positions[i].yPct}%`,
+            color,
+            fontFamily,
+            fontSize,
+            lineHeight: 1,
+            transform: `rotate(${positions[i].rot}deg)`,
+            transformOrigin: "center center",
+          }}
+        >
+          {ch}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /*  TicketStub Component                                               */
 /* ------------------------------------------------------------------ */
 
@@ -196,8 +317,29 @@ function TicketStub({
   isSelected: boolean;
   onClick: () => void;
 }) {
-  const numberFont = fonts.numberFont;
-  const textFont = fonts.textFont;
+  const { numberFont, textFont } = fonts;
+  const { textLayout, numberSize } = layout;
+
+  // Number font size based on scale (1-5 → small to large)
+  const numberFontSizeMap: Record<number, string> = {
+    1: "clamp(8px, 2vw, 14px)",
+    2: "clamp(10px, 2.8vw, 18px)",
+    3: "clamp(12px, 3.5vw, 24px)",
+    4: "clamp(16px, 4.5vw, 32px)",
+    5: "clamp(20px, 6vw, 42px)",
+  };
+  const numberFontSize = numberFontSizeMap[numberSize] ?? numberFontSizeMap[3];
+
+  // Text font size
+  const textFontSizeVal = "clamp(5px, 1.4vw, 11px)";
+
+  // Top text area height (remaining space after photo)
+  const topHeight = (1 - layout.photoRatio) * 100;
+
+  // Combine all text for grid/random rendering
+  const allText = [ticket.titleLine1, ticket.titleLine2, ticket.name]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div
@@ -228,69 +370,127 @@ function TicketStub({
           borderRadius: `${layout.borderRadius}px`,
         }}
       >
-        {/* Top section: number + vertical text */}
+        {/* Top section: text area */}
         <div
-          className="flex items-start p-[6%] gap-[4%] shrink-0"
-          style={{ height: `${(1 - layout.photoRatio) * 55}%` }}
+          className="shrink-0 p-[6%] relative overflow-hidden"
+          style={{ height: `${topHeight}%` }}
         >
-          {/* Number */}
-          <span
-            className="leading-none shrink-0"
-            style={{
-              color: colors.textColor,
-              fontFamily: numberFont,
-              fontSize: "clamp(12px, 3.5vw, 24px)",
-              fontWeight: 600,
-            }}
-          >
-            {ticket.number}
-          </span>
+          {textLayout === "vertical" && (
+            <>
+              {/* Number */}
+              <span
+                className="leading-none shrink-0 absolute top-[6%] left-[6%]"
+                style={{
+                  color: colors.textColor,
+                  fontFamily: numberFont,
+                  fontSize: numberFontSize,
+                  fontWeight: 600,
+                }}
+              >
+                {ticket.number}
+              </span>
 
-          {/* Vertical text lines */}
-          <div className="flex flex-col items-center gap-[2px] ml-auto shrink-0">
-            {[ticket.titleLine1, ticket.titleLine2].map((line, i) =>
-              line ? (
+              {/* Vertical text lines — right side */}
+              <div className="absolute top-[6%] right-[6%] flex flex-col items-center gap-[2px]">
+                {[ticket.titleLine1, ticket.titleLine2].map((line, i) =>
+                  line ? (
+                    <span
+                      key={i}
+                      className="leading-tight"
+                      style={{
+                        color: colors.textColor,
+                        fontFamily: textFont,
+                        fontSize: textFontSizeVal,
+                        writingMode: "vertical-rl",
+                        textOrientation: "mixed",
+                        letterSpacing: "0.08em",
+                      }}
+                    >
+                      {line}
+                    </span>
+                  ) : null
+                )}
+              </div>
+
+              {/* Mirrored name */}
+              {ticket.name && (
                 <span
-                  key={i}
-                  className="leading-tight"
+                  className="absolute leading-tight"
                   style={{
                     color: colors.textColor,
                     fontFamily: textFont,
-                    fontSize: "clamp(5px, 1.4vw, 11px)",
+                    fontSize: textFontSizeVal,
                     writingMode: "vertical-rl",
                     textOrientation: "mixed",
-                    letterSpacing: "0.08em",
+                    transform: ticket.mirroredName ? "scaleX(-1)" : "none",
+                    letterSpacing: "0.06em",
+                    bottom: "6%",
+                    left: "6%",
                   }}
                 >
-                  {line}
+                  {ticket.name}
                 </span>
-              ) : null
-            )}
-          </div>
-        </div>
+              )}
+            </>
+          )}
 
-        {/* Mirrored name */}
-        {ticket.name && (
-          <div className="px-[6%] shrink-0" style={{ height: `${(1 - layout.photoRatio) * 30}%` }}>
-            <span
-              className="leading-tight block"
-              style={{
-                color: colors.textColor,
-                fontFamily: textFont,
-                fontSize: "clamp(5px, 1.4vw, 10px)",
-                writingMode: "vertical-rl",
-                textOrientation: "mixed",
-                transform: ticket.mirroredName ? "scaleX(-1)" : "none",
-                letterSpacing: "0.06em",
-                display: "inline-block",
-                maxHeight: "100%",
-                overflow: "hidden",
-              }}
-            >
-              {ticket.name}
-            </span>
-          </div>
-        )}
+          {textLayout === "grid" && (
+            <>
+              {/* Number top-left */}
+              <span
+                className="leading-none absolute top-[6%] left-[6%]"
+                style={{
+                  color: colors.textColor,
+                  fontFamily: numberFont,
+                  fontSize: numberFontSize,
+                  fontWeight: 600,
+                  zIndex: 2,
+                }}
+              >
+                {ticket.number}
+              </span>
+
+              {/* Grid text fills the area */}
+              {allText && (
+                <GridText
+                  text={allText}
+                  color={colors.textColor}
+                  fontFamily={textFont}
+                  fontSize={7}
+                />
+              )}
+            </>
+          )}
+
+          {textLayout === "random" && (
+            <>
+              {/* Number top-left */}
+              <span
+                className="leading-none absolute top-[6%] left-[6%]"
+                style={{
+                  color: colors.textColor,
+                  fontFamily: numberFont,
+                  fontSize: numberFontSize,
+                  fontWeight: 600,
+                  zIndex: 2,
+                }}
+              >
+                {ticket.number}
+              </span>
+
+              {/* Random text scattered */}
+              {allText && (
+                <RandomText
+                  text={allText}
+                  color={colors.textColor}
+                  fontFamily={textFont}
+                  fontSize={7}
+                  seed={ticket.id.charCodeAt(0) * 31 + ticket.id.charCodeAt(1)}
+                />
+              )}
+            </>
+          )}
+        </div>
 
         {/* Photo area — fixed height, never pushes layout */}
         <div
@@ -324,24 +524,33 @@ function TicketStub({
               </svg>
             </div>
           )}
+
+          {/* QR Code — fixed in bottom-right of photo area, with fixed gap from photo edges */}
+          {layout.showQR && ticket.qrCode && (
+            <div
+              className="absolute"
+              style={{
+                bottom: layout.qrGap,
+                right: layout.qrGap,
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={ticket.qrCode}
+                alt="QR"
+                className="object-contain"
+                style={{
+                  width: "clamp(16px, 4.5vw, 28px)",
+                  height: "clamp(16px, 4.5vw, 28px)",
+                }}
+                draggable={false}
+              />
+            </div>
+          )}
         </div>
 
-        {/* QR Code — fixed in bottom-right corner */}
-        {layout.showQR && ticket.qrCode && (
-          <div className="absolute bottom-[5%] right-[5%]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={ticket.qrCode}
-              alt="QR"
-              className="object-contain"
-              style={{
-                width: "clamp(18px, 5vw, 32px)",
-                height: "clamp(18px, 5vw, 32px)",
-              }}
-              draggable={false}
-            />
-          </div>
-        )}
+        {/* Bottom spacer — fixed small gap below photo */}
+        <div className="shrink-0" style={{ height: "5%" }} />
       </div>
     </div>
   );
@@ -374,7 +583,6 @@ export default function TicketPage() {
 
   const totalSlots = layout.columns * layout.rows;
 
-  // Sync ticket count
   useEffect(() => {
     setTickets((prev) => {
       if (prev.length === totalSlots) return prev;
@@ -466,7 +674,6 @@ export default function TicketPage() {
 
   const allFontOptions = [...SYSTEM_FONTS, ...fonts.customFonts.map((f) => f.name)];
 
-  /* ---- Which tickets to show ---- */
   const displayedTickets =
     viewMode === "single" && selectedTicket
       ? [selectedTicket]
@@ -522,7 +729,6 @@ export default function TicketPage() {
                   </div>
                 </div>
 
-                {/* Grid — only in batch mode */}
                 {viewMode === "batch" && (
                   <>
                     <div className="space-y-2">
@@ -548,6 +754,48 @@ export default function TicketPage() {
 
                 <Separator className="bg-[#2a2a2a]" />
 
+                {/* Text layout mode */}
+                <div className="space-y-2">
+                  <Label className="text-xs text-[#aaa]">文字排版方式</Label>
+                  <div className="grid grid-cols-3 gap-1">
+                    {TEXT_LAYOUT_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        className={`text-[10px] py-2 px-1 rounded transition-colors text-center leading-tight ${
+                          layout.textLayout === opt.value
+                            ? "bg-[#d4a853] text-black font-medium"
+                            : "bg-[#1a1a1a] text-[#aaa] hover:text-white"
+                        }`}
+                        onClick={() => setLayout((l) => ({ ...l, textLayout: opt.value }))}
+                      >
+                        <div className="font-medium text-xs mb-0.5">{opt.label}</div>
+                        <div className="text-[8px] opacity-70">{opt.desc}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <Separator className="bg-[#2a2a2a]" />
+
+                {/* Number size */}
+                <div className="space-y-2">
+                  <Label className="text-xs text-[#aaa]">编号大小: {layout.numberSize}</Label>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[9px] text-[#666]">小</span>
+                    <Slider
+                      value={[layout.numberSize]}
+                      onValueChange={([v]) => setLayout((l) => ({ ...l, numberSize: v }))}
+                      min={1}
+                      max={5}
+                      step={1}
+                      className="flex-1"
+                    />
+                    <span className="text-[9px] text-[#666]">大</span>
+                  </div>
+                </div>
+
+                <Separator className="bg-[#2a2a2a]" />
+
                 {/* Stub dimensions */}
                 <div className="space-y-2">
                   <Label className="text-xs text-[#aaa]">票根宽度: {layout.stubWidth}mm</Label>
@@ -569,8 +817,12 @@ export default function TicketPage() {
                   <Label className="text-xs text-[#aaa]">圆角: {layout.borderRadius}px</Label>
                   <Slider value={[layout.borderRadius]} onValueChange={([v]) => setLayout((l) => ({ ...l, borderRadius: v }))} min={0} max={16} step={1} className="py-1" />
                 </div>
+                <div className="space-y-2">
+                  <Label className="text-xs text-[#aaa]">二维码与照片间距: {layout.qrGap}px</Label>
+                  <Slider value={[layout.qrGap]} onValueChange={([v]) => setLayout((l) => ({ ...l, qrGap: v }))} min={2} max={16} step={1} className="py-1" />
+                </div>
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs text-[#aaa]">显示二维码区域</Label>
+                  <Label className="text-xs text-[#aaa]">显示二维码</Label>
                   <Switch checked={layout.showQR} onCheckedChange={(v) => setLayout((l) => ({ ...l, showQR: v }))} />
                 </div>
               </TabsContent>
@@ -588,21 +840,23 @@ export default function TicketPage() {
                       <Input value={selectedTicket.number} onChange={(e) => updateTicket(selectedTicket.id, { number: e.target.value })} className="bg-[#1a1a1a] border-[#333] h-8 text-sm" />
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-xs text-[#aaa]">竖排文字第一行</Label>
+                      <Label className="text-xs text-[#aaa]">文字第一行</Label>
                       <Input value={selectedTicket.titleLine1} onChange={(e) => updateTicket(selectedTicket.id, { titleLine1: e.target.value })} placeholder="如：摄影展览" className="bg-[#1a1a1a] border-[#333] h-8 text-sm" />
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-xs text-[#aaa]">竖排文字第二行</Label>
+                      <Label className="text-xs text-[#aaa]">文字第二行</Label>
                       <Input value={selectedTicket.titleLine2} onChange={(e) => updateTicket(selectedTicket.id, { titleLine2: e.target.value })} placeholder="如：2025 春季" className="bg-[#1a1a1a] border-[#333] h-8 text-sm" />
                     </div>
                     <div className="space-y-2">
                       <Label className="text-xs text-[#aaa]">署名</Label>
                       <Input value={selectedTicket.name} onChange={(e) => updateTicket(selectedTicket.id, { name: e.target.value })} placeholder="如：张三" className="bg-[#1a1a1a] border-[#333] h-8 text-sm" />
                     </div>
-                    <div className="flex items-center justify-between">
-                      <Label className="text-xs text-[#aaa]">署名镜像翻转</Label>
-                      <Switch checked={selectedTicket.mirroredName} onCheckedChange={(v) => updateTicket(selectedTicket.id, { mirroredName: v })} />
-                    </div>
+                    {layout.textLayout === "vertical" && (
+                      <div className="flex items-center justify-between">
+                        <Label className="text-xs text-[#aaa]">署名镜像翻转</Label>
+                        <Switch checked={selectedTicket.mirroredName} onCheckedChange={(v) => updateTicket(selectedTicket.id, { mirroredName: v })} />
+                      </div>
+                    )}
 
                     <Separator className="bg-[#2a2a2a]" />
 
@@ -658,7 +912,6 @@ export default function TicketPage() {
 
               {/* ============ Style Tab ============ */}
               <TabsContent value="style" className="space-y-4 mt-3">
-                {/* Colors */}
                 <p className="text-xs text-[#888] font-medium">颜色设置</p>
                 <ColorField label="画布背景" value={colors.pageBg} onChange={(v) => setColors((c) => ({ ...c, pageBg: v }))} />
                 <ColorField label="票根底色" value={colors.ticketBg} onChange={(v) => setColors((c) => ({ ...c, ticketBg: v }))} />
@@ -667,7 +920,6 @@ export default function TicketPage() {
 
                 <Separator className="bg-[#2a2a2a]" />
 
-                {/* Font: number */}
                 <p className="text-xs text-[#888] font-medium">字体设置</p>
                 <div className="space-y-2">
                   <Label className="text-xs text-[#aaa]">编号字体</Label>
@@ -698,7 +950,6 @@ export default function TicketPage() {
                   </Button>
                 </div>
 
-                {/* Custom fonts list */}
                 {fonts.customFonts.length > 0 && (
                   <div className="space-y-1">
                     <Label className="text-xs text-[#aaa]">已上传字体</Label>
@@ -746,9 +997,9 @@ export default function TicketPage() {
                 </div>
                 <Separator className="bg-[#2a2a2a]" />
                 <div className="space-y-2">
-                  <Label className="text-xs text-[#aaa]">全局标题文字</Label>
-                  <Input placeholder="竖排文字第一行" className="bg-[#1a1a1a] border-[#333] h-8 text-sm" onChange={(e) => applyGlobalText("titleLine1", e.target.value)} />
-                  <Input placeholder="竖排文字第二行" className="bg-[#1a1a1a] border-[#333] h-8 text-sm" onChange={(e) => applyGlobalText("titleLine2", e.target.value)} />
+                  <Label className="text-xs text-[#aaa]">全局文字</Label>
+                  <Input placeholder="文字第一行" className="bg-[#1a1a1a] border-[#333] h-8 text-sm" onChange={(e) => applyGlobalText("titleLine1", e.target.value)} />
+                  <Input placeholder="文字第二行" className="bg-[#1a1a1a] border-[#333] h-8 text-sm" onChange={(e) => applyGlobalText("titleLine2", e.target.value)} />
                 </div>
                 <Separator className="bg-[#2a2a2a]" />
                 <div className="space-y-2">
@@ -836,10 +1087,7 @@ export default function TicketPage() {
                     colors={colors}
                     fonts={fonts}
                     isSelected={ticket.id === selectedId}
-                    onClick={() => {
-                      setSelectedId(ticket.id);
-                      if (viewMode === "single") setViewMode("single");
-                    }}
+                    onClick={() => setSelectedId(ticket.id)}
                   />
                 </div>
               ))}
@@ -850,7 +1098,7 @@ export default function TicketPage() {
         {/* Info bar */}
         <div className="flex items-center justify-between px-4 py-1.5 bg-[#0d0d0d] border-t border-[#2a2a2a] text-[10px] text-[#555]">
           <span>
-            {viewMode === "single" ? "单张预览" : `${layout.columns}×${layout.rows} = ${totalSlots} 张`}
+            {viewMode === "single" ? "单张预览" : `${layout.columns}×${layout.rows} = ${totalSlots} 张`} | 排版: {TEXT_LAYOUT_OPTIONS.find((o) => o.value === layout.textLayout)?.label}
           </span>
           <span>点击票根选中编辑</span>
         </div>
