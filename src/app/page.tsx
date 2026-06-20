@@ -47,7 +47,8 @@ interface LayoutConfig {
   showQR: boolean;
   borderRadius: number; // px
   photoRatio: number; // photo height as fraction of ticket (0.3-0.8)
-  numberSize: number; // 1-5
+  numberSize: number; // px
+  textSize: number; // px
   qrGap: number; // gap between photo and QR row (px within ticket)
 }
 
@@ -95,7 +96,8 @@ const DEFAULT_LAYOUT: LayoutConfig = {
   showQR: true,
   borderRadius: 4,
   photoRatio: 0.55,
-  numberSize: 3,
+  numberSize: 22,
+  textSize: 10,
   qrGap: 6,
 };
 
@@ -318,17 +320,8 @@ function TicketStub({
   onClick: () => void;
 }) {
   const { numberFont, textFont } = fonts;
-  const { numberSize } = layout;
-
-  const numberFontSizeMap: Record<number, string> = {
-    1: "clamp(8px, 2vw, 14px)",
-    2: "clamp(10px, 2.8vw, 18px)",
-    3: "clamp(12px, 3.5vw, 24px)",
-    4: "clamp(16px, 4.5vw, 32px)",
-    5: "clamp(20px, 6vw, 42px)",
-  };
-  const numberFontSize = numberFontSizeMap[numberSize] ?? numberFontSizeMap[3];
-  const textFontSizePx = 10;
+  const numberFontSize = layout.numberSize;
+  const textFontSize = layout.textSize;
 
   const photoPct = layout.photoRatio * 100;
 
@@ -384,7 +377,7 @@ function TicketStub({
                 layout={ticket.nameLayout}
                 color={colors.textColor}
                 fontFamily={textFont}
-                fontSize={textFontSizePx}
+                fontSize={textFontSize}
                 seed={ticket.id.charCodeAt(0) * 17 + 3}
                 mirror={ticket.mirroredName && ticket.nameLayout === "vertical"}
               />
@@ -398,7 +391,7 @@ function TicketStub({
               layout={ticket.titleLine1Layout}
               color={colors.textColor}
               fontFamily={textFont}
-              fontSize={textFontSizePx}
+              fontSize={textFontSize}
               seed={ticket.id.charCodeAt(0) * 31 + ticket.id.charCodeAt(1)}
             />
             <TextBlock
@@ -406,7 +399,7 @@ function TicketStub({
               layout={ticket.titleLine2Layout}
               color={colors.textColor}
               fontFamily={textFont}
-              fontSize={textFontSizePx}
+              fontSize={textFontSize}
               seed={ticket.id.charCodeAt(0) * 53 + 7}
             />
           </div>
@@ -697,12 +690,12 @@ export default function TicketPage() {
                   <Slider value={[layout.borderRadius]} onValueChange={([v]) => setLayout((l) => ({ ...l, borderRadius: v }))} min={0} max={16} step={1} className="py-1" />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-xs text-[#aaa]">编号大小: {layout.numberSize}</Label>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[9px] text-[#666]">小</span>
-                    <Slider value={[layout.numberSize]} onValueChange={([v]) => setLayout((l) => ({ ...l, numberSize: v }))} min={1} max={5} step={1} className="flex-1" />
-                    <span className="text-[9px] text-[#666]">大</span>
-                  </div>
+                  <Label className="text-xs text-[#aaa]">编号大小: {layout.numberSize}px</Label>
+                  <Slider value={[layout.numberSize]} onValueChange={([v]) => setLayout((l) => ({ ...l, numberSize: v }))} min={8} max={48} step={1} className="py-1" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-xs text-[#aaa]">文字大小: {layout.textSize}px</Label>
+                  <Slider value={[layout.textSize]} onValueChange={([v]) => setLayout((l) => ({ ...l, textSize: v }))} min={6} max={20} step={1} className="py-1" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-xs text-[#aaa]">二维码与照片间距: {layout.qrGap}px</Label>
