@@ -397,6 +397,7 @@ function TicketStub({
 
   return (
     <div
+      data-ticket-stub="true"
       onClick={onClick}
       className="relative cursor-pointer"
       style={{
@@ -581,6 +582,7 @@ export default function TicketPage() {
   const [exporting, setExporting] = useState(false);
 
   const previewRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const qrInputRef = useRef<HTMLInputElement>(null);
@@ -663,20 +665,17 @@ export default function TicketPage() {
   }, []);
 
   const handleExport = useCallback(async () => {
-    if (!previewRef.current) return;
+    if (!gridRef.current) return;
     setExporting(true);
     try {
       const html2canvas = (await import("html2canvas-pro")).default;
-      const el = previewRef.current;
-      const originalTransform = el.style.transform;
-      el.style.transform = "none";
+      const el = gridRef.current;
       const canvas = await html2canvas(el, {
         backgroundColor: colors.pageBg,
         scale: 2,
         useCORS: true,
         allowTaint: true,
       });
-      el.style.transform = originalTransform;
       const link = document.createElement("a");
       link.download = `ticket-stubs-${Date.now()}.png`;
       link.href = canvas.toDataURL("image/png");
@@ -689,7 +688,7 @@ export default function TicketPage() {
   }, [colors.pageBg]);
 
   const handleExportAll = useCallback(async () => {
-    if (!previewRef.current) return;
+    if (!previewRef.current || !gridRef.current) return;
     setExporting(true);
     const previousViewMode = viewMode;
     setViewMode("batch");
@@ -701,7 +700,7 @@ export default function TicketPage() {
       const el = previewRef.current;
       const originalTransform = el.style.transform;
       el.style.transform = "none";
-      const stubElements = el.querySelectorAll("[data-ticket-id]");
+      const stubElements = el.querySelectorAll("[data-ticket-stub]");
       for (let i = 0; i < stubElements.length; i++) {
         const stubEl = stubElements[i] as HTMLElement;
         const canvas = await html2canvas(stubEl, {
@@ -1259,6 +1258,7 @@ export default function TicketPage() {
             }}
           >
             <div
+              ref={gridRef}
               className="grid"
               style={{
                 gridTemplateColumns: `repeat(${gridColumns}, 1fr)`,
