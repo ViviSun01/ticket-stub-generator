@@ -668,17 +668,15 @@ export default function TicketPage() {
     if (!gridRef.current) return;
     setExporting(true);
     try {
-      const html2canvas = (await import("html2canvas-pro")).default;
-      const el = gridRef.current;
-      const canvas = await html2canvas(el, {
+      const { toPng } = await import("html-to-image");
+      const dataUrl = await toPng(gridRef.current, {
         backgroundColor: colors.pageBg,
-        scale: 2,
-        useCORS: true,
-        allowTaint: true,
+        pixelRatio: 2,
+        cacheBust: true,
       });
       const link = document.createElement("a");
       link.download = `ticket-stubs-${Date.now()}.png`;
-      link.href = canvas.toDataURL("image/png");
+      link.href = dataUrl;
       link.click();
     } catch (err) {
       console.error("Export failed:", err);
@@ -688,32 +686,25 @@ export default function TicketPage() {
   }, [colors.pageBg]);
 
   const handleExportAll = useCallback(async () => {
-    if (!previewRef.current || !gridRef.current) return;
+    if (!previewRef.current) return;
     setExporting(true);
     const previousViewMode = viewMode;
     setViewMode("batch");
     await new Promise((resolve) => setTimeout(resolve, 400));
     try {
-      const html2canvas = (await import("html2canvas-pro")).default;
+      const { toPng } = await import("html-to-image");
       const JSZip = (await import("jszip")).default;
       const zip = new JSZip();
-      const el = previewRef.current;
-      const originalTransform = el.style.transform;
-      el.style.transform = "none";
-      const stubElements = el.querySelectorAll("[data-ticket-stub]");
+      const stubElements = previewRef.current.querySelectorAll("[data-ticket-stub]");
       for (let i = 0; i < stubElements.length; i++) {
         const stubEl = stubElements[i] as HTMLElement;
-        const canvas = await html2canvas(stubEl, {
-          backgroundColor: null,
-          scale: 2,
-          useCORS: true,
-          allowTaint: true,
+        const dataUrl = await toPng(stubEl, {
+          pixelRatio: 2,
+          cacheBust: true,
         });
-        const dataUrl = canvas.toDataURL("image/png");
         const base64 = dataUrl.split(",")[1];
         zip.file(`ticket-${String(i + 1).padStart(2, "0")}.png`, base64, { base64: true });
       }
-      el.style.transform = originalTransform;
       const content = await zip.generateAsync({ type: "blob" });
       const link = document.createElement("a");
       link.download = `tickets-${Date.now()}.zip`;
@@ -725,7 +716,7 @@ export default function TicketPage() {
       setViewMode(previousViewMode);
       setExporting(false);
     }
-  }, [colors.pageBg, viewMode]);
+  }, [viewMode]);
 
   const resetAll = useCallback(() => {
     const arr: TicketData[] = [];
