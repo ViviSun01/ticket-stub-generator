@@ -667,12 +667,16 @@ export default function TicketPage() {
     setExporting(true);
     try {
       const html2canvas = (await import("html2canvas-pro")).default;
-      const canvas = await html2canvas(previewRef.current, {
+      const el = previewRef.current;
+      const originalTransform = el.style.transform;
+      el.style.transform = "none";
+      const canvas = await html2canvas(el, {
         backgroundColor: colors.pageBg,
         scale: 2,
         useCORS: true,
         allowTaint: true,
       });
+      el.style.transform = originalTransform;
       const link = document.createElement("a");
       link.download = `ticket-stubs-${Date.now()}.png`;
       link.href = canvas.toDataURL("image/png");
@@ -683,6 +687,46 @@ export default function TicketPage() {
       setExporting(false);
     }
   }, [colors.pageBg]);
+
+  const handleExportAll = useCallback(async () => {
+    if (!previewRef.current) return;
+    setExporting(true);
+    const previousViewMode = viewMode;
+    setViewMode("batch");
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    try {
+      const html2canvas = (await import("html2canvas-pro")).default;
+      const JSZip = (await import("jszip")).default;
+      const zip = new JSZip();
+      const el = previewRef.current;
+      const originalTransform = el.style.transform;
+      el.style.transform = "none";
+      const stubElements = el.querySelectorAll("[data-ticket-id]");
+      for (let i = 0; i < stubElements.length; i++) {
+        const stubEl = stubElements[i] as HTMLElement;
+        const canvas = await html2canvas(stubEl, {
+          backgroundColor: null,
+          scale: 2,
+          useCORS: true,
+          allowTaint: true,
+        });
+        const dataUrl = canvas.toDataURL("image/png");
+        const base64 = dataUrl.split(",")[1];
+        zip.file(`ticket-${String(i + 1).padStart(2, "0")}.png`, base64, { base64: true });
+      }
+      el.style.transform = originalTransform;
+      const content = await zip.generateAsync({ type: "blob" });
+      const link = document.createElement("a");
+      link.download = `tickets-${Date.now()}.zip`;
+      link.href = URL.createObjectURL(content);
+      link.click();
+    } catch (err) {
+      console.error("Export all failed:", err);
+    } finally {
+      setViewMode(previousViewMode);
+      setExporting(false);
+    }
+  }, [colors.pageBg, viewMode]);
 
   const resetAll = useCallback(() => {
     const arr: TicketData[] = [];
@@ -1181,9 +1225,12 @@ export default function TicketPage() {
         </ScrollArea>
 
         {/* Bottom bar */}
-        <div className="p-3 border-t border-[#2a2a2a]">
+        <div className="p-3 border-t border-[#2a2a2a] space-y-2">
           <Button className="w-full text-black font-medium text-sm h-9" style={{ background: colors.accentColor }} onClick={handleExport} disabled={exporting}>
-            {exporting ? "导出中..." : "导出图片"}
+            {exporting ? "导出中..." : "导出画布"}
+          </Button>
+          <Button variant="outline" className="w-full text-xs h-8 border-[#2a2a2a] text-[#aaa] hover:bg-[#1a1a1a] hover:text-white" onClick={handleExportAll} disabled={exporting}>
+            {exporting ? "导出中..." : "批量导出单张 (ZIP)"}
           </Button>
         </div>
       </div>
@@ -1219,7 +1266,7 @@ export default function TicketPage() {
               }}
             >
               {displayedTickets.map((ticket) => (
-                <div key={ticket.id} style={{ width: viewMode === "single" ? "260px" : undefined }}>
+                <div key={ticket.id} data-ticket-id={ticket.id} style={{ width: viewMode === "single" ? "260px" : undefined }}>
                   <TicketStub
                     ticket={ticket}
                     layout={layout}
